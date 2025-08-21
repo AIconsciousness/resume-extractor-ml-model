@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Extractor - AI Powered Resume Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            padding: 40px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: translateY(-2px);
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ecff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .upload-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results-section {
+            padding: 40px;
+            display: none;
+        }
+
+        .view-toggle {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .toggle-btn {
+            background: #f8f9ff;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 10px 20px;
+            margin: 0 5px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .toggle-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .table-view, .card-view {
+            display: none;
+        }
+
+        .table-view.active, .card-view.active {
+            display: block;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .results-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: left;
+            font-weight: 500;
+        }
+
+        .results-table td {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .results-table tr:hover {
+            background: #f8f9ff;
+        }
+
+        .skill-tag {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin: 3px;
+            font-size: 0.9rem;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: -25px -25px 20px -25px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            margin-bottom: 5px;
+        }
+
+        .card-subtitle {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .card-content {
+            margin-bottom: 20px;
+        }
+
+        .content-label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .error-message {
+            background: #ffe6e6;
+            color: #d63031;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            border: 1px solid #ff7675;
+        }
+
+        .success-message {
+            background: #e6ffe6;
+            color: #00b894;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            border: 1px solid #55a3ff;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-section, .results-section {
+                padding: 20px;
+            }
+            
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Resume Extractor</h1>
+            <p>AI Powered Resume Analysis & Skills Extraction</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Click to upload or drag & drop resume</div>
+                <div class="upload-hint">Supports PDF, DOCX, TXT files</div>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf,.docx,.txt">
+                <button class="upload-btn" id="uploadBtn">Choose File</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing your resume...</p>
+            </div>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="view-toggle">
+                <button class="toggle-btn active" data-view="table">📊 Table View</button>
+                <button class="toggle-btn" data-view="card">🎴 Card View</button>
+            </div>
+
+            <div class="table-view active" id="tableView">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Extracted Information</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card-view" id="cardView">
+                <div class="card-grid" id="cardGrid">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const tableView = document.getElementById('tableView');
+        const cardView = document.getElementById('cardView');
+        const tableBody = document.getElementById('tableBody');
+        const cardGrid = document.getElementById('cardGrid');
+        const toggleBtns = document.querySelectorAll('.toggle-btn');
+
+        // Event Listeners
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFileUpload);
+
+        // Drag and Drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileUpload();
+            }
+        });
+
+        // View Toggle
+        toggleBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                toggleBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                const view = btn.dataset.view;
+                if (view === 'table') {
+                    tableView.classList.add('active');
+                    cardView.classList.remove('active');
+                } else {
+                    cardView.classList.add('active');
+                    tableView.classList.remove('active');
+                }
+            });
+        });
+
+        function handleFileUpload() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            // Show loading
+            loading.style.display = 'block';
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Processing...';
+
+            // Create FormData
+            const formData = new FormData();
+            formData.append('file', file);
+
+            // Upload to API
+            fetch('/extract', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Choose File';
+                
+                if (data.ok) {
+                    displayResults(data.result, data.ext);
+                } else {
+                    showError('Failed to extract resume data');
+                }
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Choose File';
+                showError('Error: ' + error.message);
+            });
+        }
+
+        function displayResults(result, fileType) {
+            resultsSection.style.display = 'block';
+            
+            // Clear previous results
+            tableBody.innerHTML = '';
+            cardGrid.innerHTML = '';
+
+            // Process results
+            const fields = [
+                { key: 'name', label: 'Name', icon: '👤' },
+                { key: 'email', label: 'Email', icon: '📧' },
+                { key: 'phone', label: 'Phone', icon: '📱' },
+                { key: 'skills', label: 'Skills', icon: '💡' },
+                { key: 'education', label: 'Education', icon: '🎓' },
+                { key: 'experience', label: 'Experience', icon: '💼' },
+                { key: 'languages', label: 'Languages', icon: '🌍' },
+                { key: 'certifications', label: 'Certifications', icon: '🏆' }
+            ];
+
+            // Table View
+            fields.forEach(field => {
+                if (result[field.key]) {
+                    const row = document.createElement('tr');
+                    let value = result[field.key];
+                    
+                    // Handle different data types safely
+                    if (Array.isArray(value)) {
+                        value = value.join(', ');
+                    } else if (typeof value === 'object') {
+                        value = JSON.stringify(value);
+                    } else {
+                        value = String(value);
+                    }
+                    
+                    row.innerHTML = `
+                        <td><strong>${field.icon} ${field.label}</strong></td>
+                        <td>${formatValue(value, field.key)}</td>
+                    `;
+                    tableBody.appendChild(row);
+                }
+            });
+
+            // Card View
+            fields.forEach(field => {
+                if (result[field.key]) {
+                    const card = document.createElement('div');
+                    card.className = 'result-card';
+                    
+                    let value = result[field.key];
+                    
+                    // Handle different data types safely
+                    if (Array.isArray(value)) {
+                        value = value.join(', ');
+                    } else if (typeof value === 'object') {
+                        value = JSON.stringify(value);
+                    } else {
+                        value = String(value);
+                    }
+                    
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <div class="card-title">${field.icon} ${field.label}</div>
+                            <div class="card-subtitle">${fileType.toUpperCase()} File</div>
+                        </div>
+                        <div class="card-content">
+                            <span class="content-label">Extracted Data:</span>
+                            <div>${formatValue(value, field.key)}</div>
+                        </div>
+                    `;
+                    cardGrid.appendChild(card);
+                }
+            });
+
+            // Scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function formatValue(value, key) {
+            try {
+                if (key === 'skills') {
+                    // Ensure value is a string before splitting
+                    const stringValue = String(value);
+                    if (stringValue.includes(',')) {
+                        return stringValue.split(',').map(skill => 
+                            `<span class="skill-tag">${skill.trim()}</span>`
+                        ).join('');
+                    } else {
+                        // Single skill or space-separated skills
+                        const skills = stringValue.split(/\s+/).filter(skill => skill.trim().length > 0);
+                        return skills.map(skill => 
+                            `<span class="skill-tag">${skill.trim()}</span>`
+                        ).join('');
+                    }
+                }
+                return value;
+            } catch (error) {
+                console.error('Error formatting value:', error);
+                return String(value);
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            
+            const uploadSection = document.querySelector('.upload-section');
+            uploadSection.appendChild(errorDiv);
+            
+            setTimeout(() => errorDiv.remove(), 5000);
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success-message';
+            successDiv.textContent = message;
+            
+            const uploadSection = document.querySelector('.upload-section');
+            uploadSection.appendChild(successDiv);
+            
+            setTimeout(() => successDiv.remove(), 5000);
+        }
+    </script>
+</body>
+</html>
